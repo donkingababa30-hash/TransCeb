@@ -26,7 +26,7 @@ public class HomeActivity extends AppCompatActivity {
     private TextView chip62B;
 
     // Service Cards
-    private View cardFareCalc;
+    private View cardAttractionExplorer;
     private View cardMapGuide;
     private View cardTerminals;
 
@@ -35,12 +35,10 @@ public class HomeActivity extends AppCompatActivity {
     private View cardRoute13C;
     private View cardRoute17B;
 
-    // Fare Calculator Views
-    private Button btnDist4km;
-    private Button btnDist8km;
-    private Button btnDist12km;
-    private TextView lblFareAmount;
-    private TextView lblFareDetail;
+    // Bottom Landmark Categories
+    private Button btnCatHeritage;
+    private Button btnCatNature;
+    private Button btnSeeAllAttractions;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,7 +57,7 @@ public class HomeActivity extends AppCompatActivity {
         chip17B = findViewById(R.id.chip17B);
         chip62B = findViewById(R.id.chip62B);
 
-        cardFareCalc = findViewById(R.id.cardFareCalc);
+        cardAttractionExplorer = findViewById(R.id.cardAttractionExplorer);
         cardMapGuide = findViewById(R.id.cardMapGuide);
         cardTerminals = findViewById(R.id.cardTerminals);
 
@@ -67,11 +65,9 @@ public class HomeActivity extends AppCompatActivity {
         cardRoute13C = findViewById(R.id.cardRoute13C);
         cardRoute17B = findViewById(R.id.cardRoute17B);
 
-        btnDist4km = findViewById(R.id.btnDist4km);
-        btnDist8km = findViewById(R.id.btnDist8km);
-        btnDist12km = findViewById(R.id.btnDist12km);
-        lblFareAmount = findViewById(R.id.lblFareAmount);
-        lblFareDetail = findViewById(R.id.lblFareDetail);
+        btnCatHeritage = findViewById(R.id.btnCatHeritage);
+        btnCatNature = findViewById(R.id.btnCatNature);
+        btnSeeAllAttractions = findViewById(R.id.btnSeeAllAttractions);
 
         // Retrieve logged-in Username
         Intent intent = getIntent();
@@ -122,8 +118,8 @@ public class HomeActivity extends AppCompatActivity {
         // Route Card Clicks
         setupRouteCardListeners();
 
-        // Fare Calculator Buttons
-        setupFareCalculator();
+        // Bottom Category & See All Buttons
+        setupCategoryListeners(username);
     }
 
     private void setupChipListeners() {
@@ -149,14 +145,8 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void setupServiceListeners() {
-        if (cardFareCalc != null) {
-            cardFareCalc.setOnClickListener(v -> {
-                View fareBox = findViewById(R.id.boxFareCalculator);
-                if (fareBox != null) {
-                    fareBox.requestFocus();
-                    Toast.makeText(this, "Quick Fare Calculator ready below!", Toast.LENGTH_SHORT).show();
-                }
-            });
+        if (cardAttractionExplorer != null) {
+            cardAttractionExplorer.setOnClickListener(v -> openAttractionExplorer());
         }
 
         if (cardMapGuide != null) {
@@ -183,6 +173,38 @@ public class HomeActivity extends AppCompatActivity {
                     .setPositiveButton("Close", null)
                     .show());
         }
+    }
+
+    private void setupCategoryListeners(String username) {
+        if (btnCatHeritage != null) {
+            btnCatHeritage.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setTitle("🏛️ Heritage & History Categories")
+                    .setMessage("• Magellan's Cross\n• Basilica del Santo Niño\n• Fort San Pedro\n• Casa Gorordo Museum")
+                    .setPositiveButton("View Explorer", (d, w) -> openAttractionExplorer())
+                    .setNegativeButton("Close", null)
+                    .show());
+        }
+
+        if (btnCatNature != null) {
+            btnCatNature.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setTitle("🌲 Nature & Views Categories")
+                    .setMessage("• Tops Lookout (Busay)\n• Sirao Garden\n• Kawasan Falls\n• Osmeña Peak")
+                    .setPositiveButton("View Explorer", (d, w) -> openAttractionExplorer())
+                    .setNegativeButton("Close", null)
+                    .show());
+        }
+
+        if (btnSeeAllAttractions != null) {
+            btnSeeAllAttractions.setOnClickListener(v -> openAttractionExplorer());
+        }
+    }
+
+    private void openAttractionExplorer() {
+        Intent intent = new Intent(HomeActivity.this, AttractionExplorerActivity.class);
+        Intent currentIntent = getIntent();
+        String username = currentIntent != null ? currentIntent.getStringExtra("username") : "admin";
+        intent.putExtra("username", username);
+        startActivity(intent);
     }
 
     private void setupRouteCardListeners() {
@@ -232,24 +254,6 @@ public class HomeActivity extends AppCompatActivity {
         if (cardRoute17B != null) {
             cardRoute17B.setVisibility(lower.contains("17") || lower.contains("park") || lower.contains("it") ? View.VISIBLE : View.GONE);
         }
-    }
-
-    private void setupFareCalculator() {
-        if (btnDist4km != null) {
-            btnDist4km.setOnClickListener(v -> updateFareDisplay("₱13.00", "4 km Base Fare • Student/PWD: ₱10.50"));
-        }
-        if (btnDist8km != null) {
-            btnDist8km.setOnClickListener(v -> updateFareDisplay("₱19.00", "8 km Distance • Student/PWD: ₱15.20"));
-        }
-        if (btnDist12km != null) {
-            btnDist12km.setOnClickListener(v -> updateFareDisplay("₱25.00", "12 km Distance • Student/PWD: ₱20.00"));
-        }
-    }
-
-    private void updateFareDisplay(String amount, String detail) {
-        if (lblFareAmount != null) lblFareAmount.setText(amount);
-        if (lblFareDetail != null) lblFareDetail.setText(detail);
-        Toast.makeText(this, "Updated fare estimate: " + amount, Toast.LENGTH_SHORT).show();
     }
 
     private void performLogout() {
