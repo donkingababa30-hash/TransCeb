@@ -287,7 +287,7 @@
                 android:orientation="horizontal">
 
                 <androidx.cardview.widget.CardView
-                    android:id="@+id/cardFareCalc"
+                    android:id="@+id/cardAttractionExplorer"
                     android:layout_width="0dp"
                     android:layout_height="110dp"
                     android:layout_weight="1"
@@ -309,16 +309,16 @@
                         <ImageView
                             android:layout_width="28dp"
                             android:layout_height="28dp"
-                            android:src="@drawable/ic_calculator"
+                            android:src="@drawable/ic_landmark"
                             app:tint="@color/figma_header_blue"
-                            android:contentDescription="Fare Calculator Icon" />
+                            android:contentDescription="Attraction Explorer Icon" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Fare Calc"
+                            android:text="Attractions"
                             android:textColor="@color/text_primary"
-                            android:textSize="13sp"
+                            android:textSize="12sp"
                             android:textStyle="bold"
                             android:layout_marginTop="8dp"
                             tools:ignore="HardcodedText" />
@@ -326,9 +326,9 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Standard &amp; Disc."
+                            android:text="Landmarks &amp; Map"
                             android:textColor="@color/text_secondary"
-                            android:textSize="11sp"
+                            android:textSize="10sp"
                             tools:ignore="HardcodedText" />
                     </LinearLayout>
                 </androidx.cardview.widget.CardView>
@@ -639,9 +639,8 @@
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
-            <!-- Calculator Card -->
+            <!-- Common Attractions / Landmarks Categories Card -->
             <androidx.cardview.widget.CardView
-                android:id="@+id/boxFareCalculator"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -655,136 +654,70 @@
                     android:orientation="vertical"
                     android:padding="20dp">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="🧮 Jeepney Fare Calculator"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold"
-                            tools:ignore="HardcodedText" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="LTFRB 2026"
-                            android:textColor="@color/figma_header_blue"
-                            android:textSize="11sp"
-                            android:textStyle="bold"
-                            android:background="@drawable/bg_input_field"
-                            android:paddingStart="8dp"
-                            android:paddingEnd="8dp"
-                            android:paddingTop="3dp"
-                            android:paddingBottom="3dp"
-                            tools:ignore="HardcodedText" />
-                    </LinearLayout>
+                        android:text="🏛️ Cebu Landmarks &amp; Categories"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        tools:ignore="HardcodedText" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Select travel distance:"
+                        android:text="Explore top destinations across Metro Cebu"
                         android:textColor="@color/text_secondary"
                         android:textSize="12sp"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="4dp"
+                        android:layout_marginBottom="14dp"
                         tools:ignore="HardcodedText" />
 
+                    <!-- Categories & Third Button "See All" -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:layout_marginTop="6dp">
+                        android:orientation="horizontal">
 
                         <Button
-                            android:id="@+id/btnDist4km"
+                            android:id="@+id/btnCatHeritage"
                             style="?attr/materialButtonOutlinedStyle"
                             android:layout_width="0dp"
-                            android:layout_height="40dp"
+                            android:layout_height="48dp"
                             android:layout_weight="1"
                             android:layout_marginEnd="4dp"
-                            android:text="4 km (Base)"
+                            android:text="Heritage"
                             android:textSize="11sp"
                             android:textColor="@color/text_primary"
                             app:cornerRadius="10dp"
                             tools:ignore="HardcodedText" />
 
                         <Button
-                            android:id="@+id/btnDist8km"
+                            android:id="@+id/btnCatNature"
                             style="?attr/materialButtonOutlinedStyle"
                             android:layout_width="0dp"
-                            android:layout_height="40dp"
+                            android:layout_height="48dp"
                             android:layout_weight="1"
                             android:layout_marginStart="2dp"
                             android:layout_marginEnd="2dp"
-                            android:text="8 km"
+                            android:text="Nature"
                             android:textSize="11sp"
                             android:textColor="@color/text_primary"
                             app:cornerRadius="10dp"
                             tools:ignore="HardcodedText" />
 
                         <Button
-                            android:id="@+id/btnDist12km"
-                            style="?attr/materialButtonOutlinedStyle"
+                            android:id="@+id/btnSeeAllAttractions"
                             android:layout_width="0dp"
-                            android:layout_height="40dp"
+                            android:layout_height="48dp"
                             android:layout_weight="1"
                             android:layout_marginStart="4dp"
-                            android:text="12 km"
+                            android:background="@drawable/btn_primary"
+                            android:text="See All ➔"
                             android:textSize="11sp"
-                            android:textColor="@color/text_primary"
-                            app:cornerRadius="10dp"
-                            tools:ignore="HardcodedText" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:background="@drawable/bg_input_field"
-                        android:layout_marginTop="14dp"
-                        android:padding="12dp"
-                        android:gravity="center_vertical">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Calculated Jeepney Fare:"
-                                android:textColor="@color/text_primary"
-                                android:textSize="12sp"
-                                android:textStyle="bold"
-                                tools:ignore="HardcodedText" />
-
-                            <TextView
-                                android:id="@+id/lblFareDetail"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Regular: ₱13.00 • Student/Senior: ₱10.50"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="11sp"
-                                android:layout_marginTop="2dp"
-                                tools:ignore="HardcodedText" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/lblFareAmount"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="₱13.00"
-                            android:textColor="@color/figma_header_blue"
-                            android:textSize="20sp"
+                            android:textColor="@color/text_white"
                             android:textStyle="bold"
+                            app:cornerRadius="10dp"
                             tools:ignore="HardcodedText" />
                     </LinearLayout>
 
