@@ -7,7 +7,6 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -16,10 +15,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public class HomeActivity extends AppCompatActivity {
 
-    private ImageButton btnLogout;
     private EditText txtSearchJeepney;
 
-    // Quick Chips
     private TextView chip04L;
     private TextView chip13C;
     private TextView chip17B;
@@ -30,12 +27,10 @@ public class HomeActivity extends AppCompatActivity {
     private View cardMapGuide;
     private View cardTerminals;
 
-    // Route Cards
     private View cardRoute04L;
     private View cardRoute13C;
     private View cardRoute17B;
 
-    // Bottom Landmark Categories
     private Button btnCatHeritage;
     private Button btnCatNature;
     private Button btnSeeAllAttractions;
@@ -45,11 +40,8 @@ public class HomeActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_home);
 
-        // Bind Views
         TextView lblWelcomeUser = findViewById(R.id.lblWelcomeUser);
         TextView lblUsernameTag = findViewById(R.id.lblUsernameTag);
-        btnLogout = findViewById(R.id.btnLogout);
-        Button btnHomeLogout = findViewById(R.id.btnHomeLogout);
         txtSearchJeepney = findViewById(R.id.txtSearchJeepney);
 
         chip04L = findViewById(R.id.chip04L);
@@ -69,10 +61,18 @@ public class HomeActivity extends AppCompatActivity {
         btnCatNature = findViewById(R.id.btnCatNature);
         btnSeeAllAttractions = findViewById(R.id.btnSeeAllAttractions);
 
-        // Retrieve logged-in Username
         Intent intent = getIntent();
         String passedUser = intent != null ? intent.getStringExtra("username") : null;
         String username = (passedUser != null && !passedUser.isEmpty()) ? passedUser : "admin";
+
+        Button btnMapViewer = findViewById(R.id.btnMapViewer);
+        if (btnMapViewer != null) {
+            btnMapViewer.setOnClickListener(v -> {
+                Intent intentMap = new Intent(HomeActivity.this, MapViewerActivity.class);
+                intentMap.putExtra("username", username);
+                startActivity(intentMap);
+            });
+        }
 
         if (lblWelcomeUser != null) {
             lblWelcomeUser.setText(getString(R.string.welcome_commuter, username));
@@ -81,11 +81,6 @@ public class HomeActivity extends AppCompatActivity {
             lblUsernameTag.setText(String.format("@%s", username));
         }
 
-        // Setup Logout Handlers
-        if (btnLogout != null) btnLogout.setOnClickListener(v -> performLogout());
-        if (btnHomeLogout != null) btnHomeLogout.setOnClickListener(v -> performLogout());
-
-        // Search Input Watcher
         if (txtSearchJeepney != null) {
             txtSearchJeepney.addTextChangedListener(new TextWatcher() {
                 @Override
@@ -109,16 +104,12 @@ public class HomeActivity extends AppCompatActivity {
             });
         }
 
-        // Chip Clicks
         setupChipListeners();
 
-        // Feature Service Clicks
         setupServiceListeners();
 
-        // Route Card Clicks
         setupRouteCardListeners();
 
-        // Bottom Category & See All Buttons
         setupCategoryListeners(username);
     }
 
@@ -254,12 +245,5 @@ public class HomeActivity extends AppCompatActivity {
         if (cardRoute17B != null) {
             cardRoute17B.setVisibility(lower.contains("17") || lower.contains("park") || lower.contains("it") ? View.VISIBLE : View.GONE);
         }
-    }
-
-    private void performLogout() {
-        Toast.makeText(HomeActivity.this, "Logged out successfully", Toast.LENGTH_SHORT).show();
-        Intent intent = new Intent(HomeActivity.this, LoginActivity.class);
-        startActivity(intent);
-        finish();
     }
 }

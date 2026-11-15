@@ -66,17 +66,7 @@
                     android:src="@drawable/transceb_logo_clear"
                     android:contentDescription="@string/desc_transceb_logo"
                     android:adjustViewBounds="true"
-                    android:scaleType="fitCenter"
-                    android:layout_marginEnd="8dp" />
-
-                <ImageButton
-                    android:id="@+id/btnLogout"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@drawable/ic_logout"
-                    app:tint="@color/text_white"
-                    android:contentDescription="Logout Button" />
+                    android:scaleType="fitCenter" />
             </LinearLayout>
 
             <TextView
@@ -639,6 +629,20 @@
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
+            <!-- Map Viewer Button -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnMapViewer"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/btn_primary"
+                android:text="🗺️ MAP VIEWER"
+                android:textColor="@color/text_white"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:stateListAnimator="@null"
+                tools:ignore="HardcodedText" />
+
             <!-- Common Attractions / Landmarks Categories Card -->
             <androidx.cardview.widget.CardView
                 android:layout_width="match_parent"
@@ -723,20 +727,6 @@
 
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
-
-            <!-- Logout Button -->
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/btnHomeLogout"
-                android:layout_width="match_parent"
-                android:layout_height="50dp"
-                android:layout_marginTop="28dp"
-                android:background="@drawable/btn_primary"
-                android:text="LOG OUT"
-                android:textColor="@color/text_white"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:stateListAnimator="@null"
-                tools:ignore="HardcodedText" />
 
         </LinearLayout>
 

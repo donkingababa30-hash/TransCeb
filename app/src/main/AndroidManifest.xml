@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
         android:allowBackup="true"
@@ -57,6 +59,12 @@
             android:name=".AttractionExplorerActivity"
             android:exported="false"
             android:label="Attraction Explorer - TransCeb"
+            android:theme="@style/Theme.TransCeb" />
+
+        <activity
+            android:name=".MapViewerActivity"
+            android:exported="false"
+            android:label="Map Viewer - TransCeb"
             android:theme="@style/Theme.TransCeb" />
 
         <activity
