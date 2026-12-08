@@ -33,7 +33,6 @@ public class LoginActivity extends AppCompatActivity {
         btnTogglePassword = findViewById(R.id.btnTogglePassword);
         btnLogin = findViewById(R.id.btnLogin);
         TextView btnForgotPassword = findViewById(R.id.btnForgotPassword);
-        ImageButton btnGoogleSignIn = findViewById(R.id.btnGoogleSignIn);
         TextView btnGoToSignUp = findViewById(R.id.btnGoToSignUp);
         progressBar = findViewById(R.id.progressBar);
 
@@ -50,10 +49,6 @@ public class LoginActivity extends AppCompatActivity {
                 Intent intent = new Intent(LoginActivity.this, ForgotPasswordActivity.class);
                 startActivity(intent);
             });
-        }
-
-        if (btnGoogleSignIn != null) {
-            btnGoogleSignIn.setOnClickListener(v -> performGoogleSignIn());
         }
 
         if (btnGoToSignUp != null) {
@@ -109,14 +104,5 @@ public class LoginActivity extends AppCompatActivity {
                 Toast.makeText(LoginActivity.this, errorMessage, Toast.LENGTH_LONG).show();
             }
         });
-    }
-
-    private void performGoogleSignIn() {
-        Toast.makeText(LoginActivity.this, "Signing in with Google...", Toast.LENGTH_SHORT).show();
-        Intent intent = new Intent(LoginActivity.this, HomeActivity.class);
-        intent.putExtra("username", "Google User");
-        intent.putExtra("email", "googleuser@gmail.com");
-        startActivity(intent);
-        finish();
     }
 }

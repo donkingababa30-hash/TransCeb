@@ -13,6 +13,8 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
+
 public class HomeActivity extends AppCompatActivity {
 
     private EditText txtSearchJeepney;
@@ -151,17 +153,26 @@ public class HomeActivity extends AppCompatActivity {
         }
 
         if (cardTerminals != null) {
-            cardTerminals.setOnClickListener(v -> new AlertDialog.Builder(this)
-                    .setTitle("Cebu Transit Terminals")
-                    .setMessage("Major Loading & Unloading Hubs:\n\n" +
-                            "• Cebu South Bus Terminal (CSBT) - Sambag I\n" +
-                            "• SM City Cebu PUJ Terminal - North Reclamation\n" +
-                            "• Cebu IT Park Terminal - Lahug\n" +
-                            "• Carbon Market Terminal - Ermita\n" +
-                            "• Ayala Center Cebu Terminal - Cebu Business Park")
-                    .setPositiveButton("Close", null)
-                    .show());
+            cardTerminals.setOnClickListener(v -> showTerminalsBottomSheet());
         }
+    }
+
+    private void showTerminalsBottomSheet() {
+        BottomSheetDialog bottomSheetDialog = new BottomSheetDialog(this);
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_bus_terminals, null);
+        bottomSheetDialog.setContentView(dialogView);
+
+        View btnCloseDialog = dialogView.findViewById(R.id.btnCloseDialog);
+        View btnDoneTerminals = dialogView.findViewById(R.id.btnDoneTerminals);
+
+        if (btnCloseDialog != null) {
+            btnCloseDialog.setOnClickListener(v -> bottomSheetDialog.dismiss());
+        }
+        if (btnDoneTerminals != null) {
+            btnDoneTerminals.setOnClickListener(v -> bottomSheetDialog.dismiss());
+        }
+
+        bottomSheetDialog.show();
     }
 
     private void openAttractionExplorer() {

@@ -160,9 +160,14 @@ public class AttractionExplorerActivity extends AppCompatActivity {
 
         if (btnScrollToMap != null) {
             btnScrollToMap.setOnClickListener(v -> {
+                View mapHeading = findViewById(R.id.tvMapHeading);
                 View mapContainer = findViewById(R.id.cardMapContainer);
-                if (mapContainer != null && scrollViewAttractions != null) {
-                    scrollViewAttractions.smoothScrollTo(0, mapContainer.getTop() - 20);
+                View targetView = (mapHeading != null) ? mapHeading : mapContainer;
+                if (targetView != null && scrollViewAttractions != null) {
+                    scrollViewAttractions.post(() -> scrollViewAttractions.smoothScrollTo(0, targetView.getTop() - dpToPx(12)));
+                }
+                if (selectedLandmark != null) {
+                    loadRouteFromOSRM(selectedLandmark);
                 }
             });
         }

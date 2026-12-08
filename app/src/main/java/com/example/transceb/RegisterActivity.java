@@ -31,7 +31,6 @@ public class RegisterActivity extends AppCompatActivity {
         txtPassword = findViewById(R.id.txtPassword);
         btnTogglePassword = findViewById(R.id.btnTogglePassword);
         btnRegister = findViewById(R.id.btnRegister);
-        ImageButton btnGoogleSignUp = findViewById(R.id.btnGoogleSignUp);
         TextView btnBackToLogin = findViewById(R.id.btnBackToLogin);
 
         if (btnTogglePassword != null) {
@@ -40,10 +39,6 @@ public class RegisterActivity extends AppCompatActivity {
 
         if (btnRegister != null) {
             btnRegister.setOnClickListener(v -> performRegistration());
-        }
-
-        if (btnGoogleSignUp != null) {
-            btnGoogleSignUp.setOnClickListener(v -> performGoogleSignUp());
         }
 
         if (btnBackToLogin != null) {
@@ -105,14 +100,5 @@ public class RegisterActivity extends AppCompatActivity {
                 Toast.makeText(RegisterActivity.this, errorMessage, Toast.LENGTH_LONG).show();
             }
         });
-    }
-
-    private void performGoogleSignUp() {
-        Toast.makeText(RegisterActivity.this, "Signing in with Google...", Toast.LENGTH_SHORT).show();
-        Intent intent = new Intent(RegisterActivity.this, HomeActivity.class);
-        intent.putExtra("username", "Google User");
-        intent.putExtra("email", "googleuser@gmail.com");
-        startActivity(intent);
-        finish();
     }
 }
