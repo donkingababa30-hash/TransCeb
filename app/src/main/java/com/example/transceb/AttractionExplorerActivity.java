@@ -16,6 +16,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -160,15 +161,15 @@ public class AttractionExplorerActivity extends AppCompatActivity {
 
         if (btnScrollToMap != null) {
             btnScrollToMap.setOnClickListener(v -> {
-                View mapHeading = findViewById(R.id.tvMapHeading);
-                View mapContainer = findViewById(R.id.cardMapContainer);
-                View targetView = (mapHeading != null) ? mapHeading : mapContainer;
-                if (targetView != null && scrollViewAttractions != null) {
-                    scrollViewAttractions.post(() -> scrollViewAttractions.smoothScrollTo(0, targetView.getTop() - dpToPx(12)));
-                }
+                Intent mapIntent = new Intent(AttractionExplorerActivity.this, MapViewerActivity.class);
                 if (selectedLandmark != null) {
-                    loadRouteFromOSRM(selectedLandmark);
+                    mapIntent.putExtra("landmark_name", selectedLandmark.name);
+                    mapIntent.putExtra("landmark_category", selectedLandmark.category);
+                    mapIntent.putExtra("landmark_lat", selectedLandmark.lat);
+                    mapIntent.putExtra("landmark_lon", selectedLandmark.lon);
+                    mapIntent.putExtra("landmark_desc", selectedLandmark.description);
                 }
+                startActivity(mapIntent);
             });
         }
 
@@ -663,9 +664,20 @@ public class AttractionExplorerActivity extends AppCompatActivity {
 
     private void initBaseMapHtml() {
         if (webViewOsmMap != null && !isMapInitialized) {
-            isMapInitialized = true;
             webViewOsmMap.getSettings().setJavaScriptEnabled(true);
             webViewOsmMap.getSettings().setDomStorageEnabled(true);
+            webViewOsmMap.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    super.onPageFinished(view, url);
+                    isMapInitialized = true;
+                    if (selectedLandmark != null) {
+                        loadRouteFromOSRM(selectedLandmark);
+                    } else {
+                        webViewOsmMap.evaluateJavascript(String.format(Locale.US, "updateUserMarker(%f, %f);", userLat, userLon), null);
+                    }
+                }
+            });
 
             String html = String.format(Locale.getDefault(),
                     "<!DOCTYPE html>\n" +

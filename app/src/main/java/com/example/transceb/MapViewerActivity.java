@@ -16,6 +16,7 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -135,6 +136,7 @@ public class MapViewerActivity extends AppCompatActivity {
         }
 
         addDefaultLandmarks();
+        checkIntentForSelectedLandmark();
         checkLocationPermissionAndFetch();
         initBaseMapHtml();
         fetchCebuLandmarksFromOverpassAPI();
@@ -160,6 +162,44 @@ public class MapViewerActivity extends AppCompatActivity {
                 }
                 return false;
             });
+        }
+    }
+
+    private void checkIntentForSelectedLandmark() {
+        Intent intent = getIntent();
+        if (intent != null && intent.hasExtra("landmark_name")) {
+            String name = intent.getStringExtra("landmark_name");
+            String cat = intent.getStringExtra("landmark_category");
+            double lat = intent.getDoubleExtra("landmark_lat", 0.0);
+            double lon = intent.getDoubleExtra("landmark_lon", 0.0);
+            String desc = intent.getStringExtra("landmark_desc");
+
+            if (name != null) {
+                Landmark lm = new Landmark(name, cat != null ? cat : "Heritage", lat, lon, desc != null ? desc : "");
+                lm.distanceKm = calculateDistance(userLat, userLon, lat, lon);
+                selectedLandmark = lm;
+                displaySelectedLandmarkDetails(lm);
+            }
+        }
+    }
+
+    private void displaySelectedLandmarkDetails(Landmark lm) {
+        if (lm == null) return;
+        if (txtSearchMapViewer != null) {
+            txtSearchMapViewer.setText(lm.name);
+            txtSearchMapViewer.setSelection(lm.name.length());
+        }
+        if (cardLandmarkDetailMapViewer != null) {
+            cardLandmarkDetailMapViewer.setVisibility(View.VISIBLE);
+            if (tvDetailTitleMapViewer != null) {
+                tvDetailTitleMapViewer.setText(lm.name);
+            }
+            if (tvDetailMetaMapViewer != null) {
+                tvDetailMetaMapViewer.setText(String.format(Locale.getDefault(), "%s • %.1f km away", lm.category, lm.distanceKm));
+            }
+            if (tvDetailDescMapViewer != null) {
+                tvDetailDescMapViewer.setText(String.format(Locale.getDefault(), "%s\n\n%s", lm.description, getJeepneyRouteRecommendation(lm.name)));
+            }
         }
     }
 
@@ -241,26 +281,11 @@ public class MapViewerActivity extends AppCompatActivity {
         if (cardSuggestionsContainer != null) {
             cardSuggestionsContainer.setVisibility(View.GONE);
         }
-        if (txtSearchMapViewer != null) {
-            txtSearchMapViewer.setText(lm.name);
-            txtSearchMapViewer.setSelection(lm.name.length());
-        }
-
         selectedLandmark = lm;
+        displaySelectedLandmarkDetails(lm);
         hideKeyboard();
-        loadRouteFromOSRM(lm);
-
-        if (cardLandmarkDetailMapViewer != null) {
-            cardLandmarkDetailMapViewer.setVisibility(View.VISIBLE);
-            if (tvDetailTitleMapViewer != null) {
-                tvDetailTitleMapViewer.setText(lm.name);
-            }
-            if (tvDetailMetaMapViewer != null) {
-                tvDetailMetaMapViewer.setText(String.format(Locale.getDefault(), "%s • %.1f km away", lm.category, lm.distanceKm));
-            }
-            if (tvDetailDescMapViewer != null) {
-                tvDetailDescMapViewer.setText(String.format(Locale.getDefault(), "%s\n\n%s", lm.description, getJeepneyRouteRecommendation(lm.name)));
-            }
+        if (isMapLoaded) {
+            loadRouteFromOSRM(lm);
         }
     }
 
@@ -388,7 +413,11 @@ public class MapViewerActivity extends AppCompatActivity {
         } catch (SecurityException ignored) {}
         calculateDistancesAndSort();
         if (selectedLandmark != null) {
-            loadRouteFromOSRM(selectedLandmark);
+            selectedLandmark.distanceKm = calculateDistance(userLat, userLon, selectedLandmark.lat, selectedLandmark.lon);
+            displaySelectedLandmarkDetails(selectedLandmark);
+            if (isMapLoaded) {
+                loadRouteFromOSRM(selectedLandmark);
+            }
         } else if (isMapLoaded && webViewMapViewer != null) {
             webViewMapViewer.evaluateJavascript(String.format(Locale.US, "updateUserMarker(%f, %f);", userLat, userLon), null);
         }
@@ -485,15 +514,34 @@ public class MapViewerActivity extends AppCompatActivity {
             }
 
             final double finalDist = roadDistanceKm;
-            new Handler(Looper.getMainLooper()).post(() -> renderRouteOnMapJs(routeCoords, lm.name, finalDist));
+            lm.distanceKm = finalDist;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (cardLandmarkDetailMapViewer != null && cardLandmarkDetailMapViewer.getVisibility() == View.VISIBLE && selectedLandmark == lm) {
+                    if (tvDetailMetaMapViewer != null) {
+                        tvDetailMetaMapViewer.setText(String.format(Locale.getDefault(), "%s • %.1f km away", lm.category, lm.distanceKm));
+                    }
+                }
+                renderRouteOnMapJs(routeCoords, lm.name, finalDist);
+            });
         });
     }
 
     private void initBaseMapHtml() {
         if (webViewMapViewer != null && !isMapLoaded) {
-            isMapLoaded = true;
             webViewMapViewer.getSettings().setJavaScriptEnabled(true);
             webViewMapViewer.getSettings().setDomStorageEnabled(true);
+            webViewMapViewer.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    super.onPageFinished(view, url);
+                    isMapLoaded = true;
+                    if (selectedLandmark != null) {
+                        loadRouteFromOSRM(selectedLandmark);
+                    } else {
+                        webViewMapViewer.evaluateJavascript(String.format(Locale.US, "updateUserMarker(%f, %f);", userLat, userLon), null);
+                    }
+                }
+            });
 
             String html = String.format(Locale.getDefault(),
                     "<!DOCTYPE html>\n" +
