@@ -10,23 +10,28 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.WebView;
+import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.AppCompatButton;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.cardview.widget.CardView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.NestedScrollView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -44,21 +49,27 @@ import java.util.concurrent.Executors;
 public class AttractionExplorerActivity extends AppCompatActivity {
 
     private static final int LOCATION_PERMISSION_REQUEST_CODE = 1001;
+    private static final int INITIAL_DISPLAY_LIMIT = 4;
 
+    private NestedScrollView scrollViewAttractions;
     private EditText txtSearchAttraction;
     private WebView webViewOsmMap;
     private LinearLayout containerLandmarks;
+    private TextView tvLandmarkCount;
+    private Button btnToggleExpand;
 
     private CardView cardLandmarkDetail;
     private TextView tvDetailTitle;
     private TextView tvDetailMeta;
     private TextView tvDetailDesc;
-    private AppCompatButton btnResetMap;
+    private TextView tvDetailJeepneyRoute;
+    private Button btnCalculateFareToSpot;
+    private Button btnScrollToMap;
+    private ImageButton btnCloseDetail;
 
     private TextView catAll;
     private TextView catHeritage;
     private TextView catNature;
-    private TextView catBeaches;
     private TextView catFood;
 
     private double userLat = 10.3157;
@@ -68,6 +79,8 @@ public class AttractionExplorerActivity extends AppCompatActivity {
     private String searchQuery = "";
 
     private Landmark selectedLandmark = null;
+    private boolean isMapInitialized = false;
+    private boolean isExpanded = false;
 
     private static class Landmark {
         String name;
@@ -94,49 +107,76 @@ public class AttractionExplorerActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_attraction_explorer);
 
-        TextView lblUsernameTag = findViewById(R.id.lblUsernameTag);
-        AppCompatButton btnBackHome = findViewById(R.id.btnBackHome);
+        ImageButton btnBackToolbar = findViewById(R.id.btnBackToolbar);
+        ImageButton btnHomeToolbar = findViewById(R.id.btnHomeToolbar);
+
+        scrollViewAttractions = findViewById(R.id.scrollViewAttractions);
         txtSearchAttraction = findViewById(R.id.txtSearchAttraction);
         webViewOsmMap = findViewById(R.id.webViewOsmMap);
         containerLandmarks = findViewById(R.id.containerLandmarks);
+        tvLandmarkCount = findViewById(R.id.tvLandmarkCount);
+        btnToggleExpand = findViewById(R.id.btnToggleExpand);
 
         cardLandmarkDetail = findViewById(R.id.cardLandmarkDetail);
         tvDetailTitle = findViewById(R.id.tvDetailTitle);
         tvDetailMeta = findViewById(R.id.tvDetailMeta);
         tvDetailDesc = findViewById(R.id.tvDetailDesc);
-        btnResetMap = findViewById(R.id.btnResetMap);
+        tvDetailJeepneyRoute = findViewById(R.id.tvDetailJeepneyRoute);
+        btnCalculateFareToSpot = findViewById(R.id.btnCalculateFareToSpot);
+        btnScrollToMap = findViewById(R.id.btnScrollToMap);
+        btnCloseDetail = findViewById(R.id.btnCloseDetail);
 
         catAll = findViewById(R.id.catAll);
         catHeritage = findViewById(R.id.catHeritage);
         catNature = findViewById(R.id.catNature);
-        catBeaches = findViewById(R.id.catBeaches);
         catFood = findViewById(R.id.catFood);
 
-        Intent intent = getIntent();
-        String passedUser = intent != null ? intent.getStringExtra("username") : null;
-        String username = (passedUser != null && !passedUser.isEmpty()) ? passedUser : "admin";
-
-        if (lblUsernameTag != null) {
-            lblUsernameTag.setText(String.format(Locale.getDefault(), "User: @%s • Live Location & Cebu Landmarks", username));
+        if (btnBackToolbar != null) {
+            btnBackToolbar.setOnClickListener(v -> finish());
         }
 
-        if (btnBackHome != null) {
-            btnBackHome.setOnClickListener(v -> {
-                Intent homeIntent = new Intent(AttractionExplorerActivity.this, HomeActivity.class);
-                homeIntent.putExtra("username", username);
-                startActivity(homeIntent);
-                finish();
+        if (btnHomeToolbar != null) {
+            btnHomeToolbar.setOnClickListener(v -> goHome());
+        }
+
+        if (btnCloseDetail != null) {
+            btnCloseDetail.setOnClickListener(v -> {
+                if (cardLandmarkDetail != null) {
+                    cardLandmarkDetail.setVisibility(View.GONE);
+                }
             });
         }
 
-        if (btnResetMap != null) {
-            btnResetMap.setOnClickListener(v -> resetMapToUserLocation());
+        if (btnCalculateFareToSpot != null) {
+            btnCalculateFareToSpot.setOnClickListener(v -> {
+                Intent fareIntent = new Intent(AttractionExplorerActivity.this, FareCalculatorActivity.class);
+                if (selectedLandmark != null) {
+                    fareIntent.putExtra("distance_km", selectedLandmark.distanceKm);
+                    fareIntent.putExtra("landmark_name", selectedLandmark.name);
+                }
+                startActivity(fareIntent);
+            });
         }
 
+        if (btnScrollToMap != null) {
+            btnScrollToMap.setOnClickListener(v -> {
+                View mapContainer = findViewById(R.id.cardMapContainer);
+                if (mapContainer != null && scrollViewAttractions != null) {
+                    scrollViewAttractions.smoothScrollTo(0, mapContainer.getTop() - 20);
+                }
+            });
+        }
+
+        if (btnToggleExpand != null) {
+            btnToggleExpand.setOnClickListener(v -> {
+                isExpanded = !isExpanded;
+                refreshLandmarksList();
+            });
+        }
+
+        addDefaultLandmarks();
         checkLocationPermissionAndFetch();
-
-        updateMap(false, null, "", 0.0);
-
+        initBaseMapHtml();
         fetchCebuLandmarksFromOverpassAPI();
 
         if (txtSearchAttraction != null) {
@@ -158,27 +198,29 @@ public class AttractionExplorerActivity extends AppCompatActivity {
         setupCategoryClickListeners();
     }
 
-    private void resetMapToUserLocation() {
-        selectedLandmark = null;
-        if (cardLandmarkDetail != null) {
-            cardLandmarkDetail.setVisibility(View.GONE);
-        }
-        updateMap(false, null, "", 0.0);
-        Toast.makeText(this, "Reset map: showing your location (green pin).", Toast.LENGTH_SHORT).show();
+    private void goHome() {
+        Intent intent = new Intent(AttractionExplorerActivity.this, HomeActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        startActivity(intent);
+        finish();
     }
 
     private void addDefaultLandmarks() {
-        if (allLandmarks.isEmpty()) {
-            allLandmarks.add(new Landmark("Magellan's Cross", "Heritage", 10.2913, 123.9015, "Historic Christian cross planted by Portuguese and Spanish explorers."));
-            allLandmarks.add(new Landmark("Basilica del Santo Niño", "Heritage", 10.2925, 123.9019, "Oldest Roman Catholic church in the Philippines founded in 1565."));
-            allLandmarks.add(new Landmark("Fort San Pedro", "Heritage", 10.2929, 123.9077, "Military defense structure built by Spanish and Cebuano laborers."));
-            allLandmarks.add(new Landmark("Casa Gorordo Museum", "Heritage", 10.2974, 123.9009, "Late 19th-century residence of the first Filipino bishop of Cebu."));
-            allLandmarks.add(new Landmark("Tops Lookout, Busay", "Nature", 10.3702, 123.8643, "Scenic mountain viewpoint overlooking Metro Cebu and Mactan island."));
-            allLandmarks.add(new Landmark("Sirao Garden", "Nature", 10.4005, 123.8752, "Famous floral paradise known as the 'Little Amsterdam of Cebu'."));
-            allLandmarks.add(new Landmark("Kawasan Falls, Badian", "Nature", 9.8037, 123.3739, "Multi-tiered turquoise waterfalls nestled in the jungles of Badian."));
-            allLandmarks.add(new Landmark("Mactan Shrine", "Beaches", 10.3128, 124.0117, "Historical park on Mactan Island honoring Lapu-Lapu and Magellan."));
-            allLandmarks.add(new Landmark("Sugbo Mercado, IT Park", "Food", 10.3297, 123.9065, "Cebu's biggest weekend night market featuring local and international food."));
-            allLandmarks.add(new Landmark("Carbon Market", "Food", 10.2936, 123.8931, "Oldest and largest farmer's market in Cebu City with vibrant local culture."));
+        synchronized (allLandmarks) {
+            if (allLandmarks.isEmpty()) {
+                allLandmarks.add(new Landmark("Magellan's Cross", "Heritage", 10.2913, 123.9015, "Historic Christian cross planted by Portuguese and Spanish explorers in 1521."));
+                allLandmarks.add(new Landmark("Basilica del Santo Niño", "Heritage", 10.2925, 123.9019, "Oldest Roman Catholic church in the Philippines founded in 1565."));
+                allLandmarks.add(new Landmark("Fort San Pedro", "Heritage", 10.2929, 123.9077, "Military defense structure built by Spanish and Cebuano laborers."));
+                allLandmarks.add(new Landmark("Casa Gorordo Museum", "Heritage", 10.2974, 123.9009, "Late 19th-century residence of the first Filipino bishop of Cebu."));
+                allLandmarks.add(new Landmark("Tops Lookout, Busay", "Nature", 10.3702, 123.8643, "Scenic mountain viewpoint overlooking Metro Cebu and Mactan island."));
+                allLandmarks.add(new Landmark("Sirao Garden", "Nature", 10.4005, 123.8752, "Famous floral paradise known as the 'Little Amsterdam of Cebu'."));
+                allLandmarks.add(new Landmark("Temple of Leah", "Heritage", 10.3697, 123.8711, "Grand Roman-inspired shrine built in Busay."));
+                allLandmarks.add(new Landmark("Taoist Temple", "Heritage", 10.3340, 123.8879, "Colorfully decorated Taoist temple located in Beverly Hills, Cebu."));
+                allLandmarks.add(new Landmark("Kawasan Falls, Badian", "Nature", 9.8037, 123.3739, "Multi-tiered turquoise waterfalls in Badian."));
+                allLandmarks.add(new Landmark("Mactan Shrine", "Heritage", 10.3128, 124.0117, "Historical park on Mactan Island honoring Lapu-Lapu and Magellan."));
+                allLandmarks.add(new Landmark("Sugbo Mercado, IT Park", "Food", 10.3297, 123.9065, "Cebu's premier food market featuring local and international cuisine."));
+                allLandmarks.add(new Landmark("Carbon Market", "Food", 10.2936, 123.8931, "Oldest and largest market in Cebu City with vibrant local culture."));
+            }
         }
     }
 
@@ -215,7 +257,7 @@ public class AttractionExplorerActivity extends AppCompatActivity {
                             if (tags.has("name")) {
                                 String name = tags.getString("name");
                                 String tourism = tags.optString("tourism", tags.optString("historic", "attraction"));
-                                String desc = tags.optString("description", tags.optString("wikipedia", tags.optString("addr:street", "OpenStreetMap Cebu Landmark")));
+                                String desc = tags.optString("description", tags.optString("wikipedia", tags.optString("addr:street", "Cebu Destination")));
                                 String cat = categorize(tourism);
                                 fetchedList.add(new Landmark(name, cat, lat, lon, desc));
                             }
@@ -229,9 +271,7 @@ public class AttractionExplorerActivity extends AppCompatActivity {
                         }
                     }
                 }
-            } catch (Exception e) {
-
-            }
+            } catch (Exception ignored) {}
 
             new Handler(Looper.getMainLooper()).post(() -> {
                 addDefaultLandmarks();
@@ -247,8 +287,6 @@ public class AttractionExplorerActivity extends AppCompatActivity {
             return "Heritage";
         } else if (lower.contains("viewpoint") || lower.contains("attraction") || lower.contains("park")) {
             return "Nature";
-        } else if (lower.contains("beach") || lower.contains("hotel") || lower.contains("resort")) {
-            return "Beaches";
         } else if (lower.contains("market") || lower.contains("restaurant") || lower.contains("food")) {
             return "Food";
         }
@@ -279,15 +317,13 @@ public class AttractionExplorerActivity extends AppCompatActivity {
                     userLon = loc.getLongitude();
                 }
             }
-        } catch (SecurityException e) {
-            Toast.makeText(this, "Location access error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-        }
+        } catch (SecurityException ignored) {}
         calculateDistancesAndSort();
         refreshLandmarksList();
         if (selectedLandmark != null) {
             loadRouteFromOSRM(selectedLandmark);
-        } else {
-            updateMap(false, null, "", 0.0);
+        } else if (isMapInitialized && webViewOsmMap != null) {
+            webViewOsmMap.evaluateJavascript(String.format(Locale.US, "updateUserMarker(%f, %f);", userLat, userLon), null);
         }
     }
 
@@ -297,9 +333,7 @@ public class AttractionExplorerActivity extends AppCompatActivity {
         if (requestCode == LOCATION_PERMISSION_REQUEST_CODE) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 fetchUserLocation();
-                Toast.makeText(this, "Location permission granted! Showing nearest landmarks.", Toast.LENGTH_SHORT).show();
             } else {
-                Toast.makeText(this, "Location permission denied. Using default Cebu City center.", Toast.LENGTH_SHORT).show();
                 calculateDistancesAndSort();
                 refreshLandmarksList();
             }
@@ -337,7 +371,6 @@ public class AttractionExplorerActivity extends AppCompatActivity {
             if (v == catAll) currentCategory = "All";
             else if (v == catHeritage) currentCategory = "Heritage";
             else if (v == catNature) currentCategory = "Nature";
-            else if (v == catBeaches) currentCategory = "Beaches";
             else if (v == catFood) currentCategory = "Food";
 
             refreshLandmarksList();
@@ -346,16 +379,15 @@ public class AttractionExplorerActivity extends AppCompatActivity {
         if (catAll != null) catAll.setOnClickListener(listener);
         if (catHeritage != null) catHeritage.setOnClickListener(listener);
         if (catNature != null) catNature.setOnClickListener(listener);
-        if (catBeaches != null) catBeaches.setOnClickListener(listener);
         if (catFood != null) catFood.setOnClickListener(listener);
     }
 
     private void resetCategoryStyles() {
-        TextView[] categories = {catAll, catHeritage, catNature, catBeaches, catFood};
+        TextView[] categories = {catAll, catHeritage, catNature, catFood};
         for (TextView tv : categories) {
             if (tv != null) {
-                tv.setBackgroundResource(R.drawable.bg_input_field);
-                tv.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+                tv.setBackgroundResource(R.drawable.btn_secondary);
+                tv.setTextColor(ContextCompat.getColor(this, R.color.primary_brand));
             }
         }
     }
@@ -369,77 +401,183 @@ public class AttractionExplorerActivity extends AppCompatActivity {
             copyList = new ArrayList<>(allLandmarks);
         }
 
+        List<Landmark> filteredList = new ArrayList<>();
         for (Landmark lm : copyList) {
             boolean matchesCategory = currentCategory.equals("All") || lm.category.equalsIgnoreCase(currentCategory);
-            boolean matchesSearch = searchQuery.isEmpty() || lm.name.toLowerCase(Locale.getDefault()).contains(searchQuery) || lm.description.toLowerCase(Locale.getDefault()).contains(searchQuery);
+            boolean matchesSearch = searchQuery.isEmpty()
+                    || lm.name.toLowerCase(Locale.getDefault()).contains(searchQuery)
+                    || lm.description.toLowerCase(Locale.getDefault()).contains(searchQuery);
 
             if (matchesCategory && matchesSearch) {
-                CardView card = new CardView(this);
-                LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                );
-                cardParams.setMargins(0, 0, 0, 10);
-                card.setLayoutParams(cardParams);
-                card.setRadius(14);
-                card.setCardElevation(2f);
-                card.setCardBackgroundColor(ContextCompat.getColor(this, R.color.card_surface));
-                card.setClickable(true);
-                card.setFocusable(true);
-
-                TypedValue tvAttr = new TypedValue();
-                getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tvAttr, true);
-                card.setForeground(AppCompatResources.getDrawable(this, tvAttr.resourceId));
-
-                LinearLayout inner = new LinearLayout(this);
-                inner.setOrientation(LinearLayout.VERTICAL);
-                inner.setPadding(14, 14, 14, 14);
-
-                TextView tvName = new TextView(this);
-                tvName.setText(String.format(Locale.getDefault(), "%s (%.1f km away)", lm.name, lm.distanceKm));
-                tvName.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-                tvName.setTextSize(18);
-                tvName.setTypeface(null, android.graphics.Typeface.BOLD);
-
-                TextView tvDesc = new TextView(this);
-                tvDesc.setText(String.format(Locale.getDefault(), "Category: %s • %s", lm.category, lm.description));
-                tvDesc.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
-                tvDesc.setTextSize(14);
-                tvDesc.setSingleLine(true);
-                tvDesc.setPadding(0, 4, 0, 0);
-
-                inner.addView(tvName);
-                inner.addView(tvDesc);
-                card.addView(inner);
-
-                card.setOnClickListener(v -> {
-                    selectedLandmark = lm;
-                    loadRouteFromOSRM(lm);
-                    if (cardLandmarkDetail != null) {
-                        cardLandmarkDetail.setVisibility(View.VISIBLE);
-                        if (tvDetailTitle != null) {
-                            tvDetailTitle.setText(lm.name);
-                            tvDetailTitle.setTextSize(20);
-                        }
-                        if (tvDetailMeta != null) {
-                            tvDetailMeta.setText(String.format(Locale.getDefault(), "Category: %s • Road Distance: %.2f km away", lm.category, lm.distanceKm));
-                            tvDetailMeta.setTextSize(17);
-                        }
-                        if (tvDetailDesc != null) {
-                            tvDetailDesc.setText(String.format(Locale.getDefault(), "%s\n\n%s", lm.description, getJeepneyRouteRecommendation(lm.name)));
-                            tvDetailDesc.setTextSize(15);
-                        }
-                    }
-                    Toast.makeText(this, "Navigating route to " + lm.name, Toast.LENGTH_SHORT).show();
-                });
-
-                containerLandmarks.addView(card);
+                filteredList.add(lm);
             }
         }
 
-        if (containerLandmarks.getChildCount() == 0) {
+        int totalCount = filteredList.size();
+
+        if (tvLandmarkCount != null) {
+            if (totalCount == 0) {
+                tvLandmarkCount.setText("0 destinations");
+            } else if (totalCount <= INITIAL_DISPLAY_LIMIT) {
+                tvLandmarkCount.setText(String.format(Locale.getDefault(), "%d destinations", totalCount));
+            } else if (!isExpanded) {
+                tvLandmarkCount.setText(String.format(Locale.getDefault(), "%d of %d", INITIAL_DISPLAY_LIMIT, totalCount));
+            } else {
+                tvLandmarkCount.setText(String.format(Locale.getDefault(), "All %d", totalCount));
+            }
+        }
+
+        if (btnToggleExpand != null) {
+            if (totalCount <= INITIAL_DISPLAY_LIMIT) {
+                btnToggleExpand.setVisibility(View.GONE);
+            } else {
+                btnToggleExpand.setVisibility(View.VISIBLE);
+                if (!isExpanded) {
+                    btnToggleExpand.setText(String.format(Locale.getDefault(), "View All Attractions (%d)", totalCount));
+                    btnToggleExpand.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_expand_more, 0);
+                } else {
+                    btnToggleExpand.setText("Show Less");
+                    btnToggleExpand.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_expand_less, 0);
+                }
+            }
+        }
+
+        List<Landmark> displayList = (!isExpanded && totalCount > INITIAL_DISPLAY_LIMIT)
+                ? filteredList.subList(0, INITIAL_DISPLAY_LIMIT)
+                : filteredList;
+
+        for (Landmark lm : displayList) {
+            CardView card = new CardView(this);
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            cardParams.setMargins(0, 0, 0, 8);
+            card.setLayoutParams(cardParams);
+            card.setRadius(14);
+            card.setCardElevation(1f);
+            card.setCardBackgroundColor(ContextCompat.getColor(this, R.color.card_surface));
+            card.setClickable(true);
+            card.setFocusable(true);
+
+            TypedValue tvAttr = new TypedValue();
+            getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tvAttr, true);
+            card.setForeground(AppCompatResources.getDrawable(this, tvAttr.resourceId));
+
+            LinearLayout inner = new LinearLayout(this);
+            inner.setOrientation(LinearLayout.HORIZONTAL);
+            inner.setPadding(12, 10, 12, 10);
+            inner.setGravity(Gravity.CENTER_VERTICAL);
+
+            // Thumbnail Icon Container
+            FrameLayout thumbFrame = new FrameLayout(this);
+            LinearLayout.LayoutParams thumbParams = new LinearLayout.LayoutParams(
+                    dpToPx(44),
+                    dpToPx(44)
+            );
+            thumbFrame.setLayoutParams(thumbParams);
+            thumbFrame.setBackgroundResource(R.drawable.btn_secondary);
+
+            ImageView ivIcon = new ImageView(this);
+            int iconRes = R.drawable.ic_heritage;
+            if (lm.category.equalsIgnoreCase("Nature")) {
+                iconRes = R.drawable.ic_nature;
+            } else if (lm.category.equalsIgnoreCase("Food") || lm.category.contains("Market")) {
+                iconRes = R.drawable.ic_food;
+            }
+            ivIcon.setImageResource(iconRes);
+            ivIcon.setColorFilter(ContextCompat.getColor(this, R.color.primary_brand));
+            FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
+                    dpToPx(24),
+                    dpToPx(24),
+                    Gravity.CENTER
+            );
+            ivIcon.setLayoutParams(iconParams);
+            thumbFrame.addView(ivIcon);
+
+            // Middle Text Container
+            LinearLayout textLayout = new LinearLayout(this);
+            textLayout.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1.0f
+            );
+            textParams.setMargins(dpToPx(12), 0, dpToPx(8), 0);
+            textLayout.setLayoutParams(textParams);
+
+            TextView tvName = new TextView(this);
+            tvName.setText(lm.name);
+            tvName.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
+            tvName.setTextSize(14.5f);
+            tvName.setTypeface(null, android.graphics.Typeface.BOLD);
+            tvName.setSingleLine(true);
+            tvName.setEllipsize(TextUtils.TruncateAt.END);
+
+            LinearLayout subLayout = new LinearLayout(this);
+            subLayout.setOrientation(LinearLayout.HORIZONTAL);
+            subLayout.setGravity(Gravity.CENTER_VERTICAL);
+            subLayout.setPadding(0, 3, 0, 0);
+
+            TextView tvCategoryTag = new TextView(this);
+            tvCategoryTag.setText(lm.category);
+            tvCategoryTag.setTextColor(ContextCompat.getColor(this, R.color.primary_brand));
+            tvCategoryTag.setTextSize(11f);
+            tvCategoryTag.setTypeface(null, android.graphics.Typeface.BOLD);
+
+            TextView tvDistance = new TextView(this);
+            tvDistance.setText(String.format(Locale.getDefault(), "📍 %.1f km away", lm.distanceKm));
+            tvDistance.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            tvDistance.setTextSize(11.5f);
+            tvDistance.setPadding(dpToPx(8), 0, 0, 0);
+
+            subLayout.addView(tvCategoryTag);
+            subLayout.addView(tvDistance);
+
+            textLayout.addView(tvName);
+            textLayout.addView(subLayout);
+
+            // Right Chevron Arrow
+            ImageView ivChevron = new ImageView(this);
+            ivChevron.setImageResource(R.drawable.ic_arrow_right);
+            ivChevron.setColorFilter(ContextCompat.getColor(this, R.color.text_muted));
+            LinearLayout.LayoutParams chevParams = new LinearLayout.LayoutParams(
+                    dpToPx(18),
+                    dpToPx(18)
+            );
+            ivChevron.setLayoutParams(chevParams);
+
+            inner.addView(thumbFrame);
+            inner.addView(textLayout);
+            inner.addView(ivChevron);
+            card.addView(inner);
+
+            card.setOnClickListener(v -> {
+                selectedLandmark = lm;
+                loadRouteFromOSRM(lm);
+                if (cardLandmarkDetail != null) {
+                    cardLandmarkDetail.setVisibility(View.VISIBLE);
+                    if (tvDetailTitle != null) {
+                        tvDetailTitle.setText(lm.name);
+                    }
+                    if (tvDetailMeta != null) {
+                        tvDetailMeta.setText(String.format(Locale.getDefault(), "%s • %.1f km away", lm.category, lm.distanceKm));
+                    }
+                    if (tvDetailDesc != null) {
+                        tvDetailDesc.setText(lm.description);
+                    }
+                    if (tvDetailJeepneyRoute != null) {
+                        tvDetailJeepneyRoute.setText(getJeepneyRouteRecommendation(lm.name));
+                    }
+                }
+            });
+
+            containerLandmarks.addView(card);
+        }
+
+        if (displayList.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText(R.string.no_landmarks_found);
+            empty.setText("No destinations found matching your search.");
             empty.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
             empty.setGravity(Gravity.CENTER);
             empty.setPadding(16, 20, 16, 20);
@@ -447,20 +585,26 @@ public class AttractionExplorerActivity extends AppCompatActivity {
         }
     }
 
+    private int dpToPx(int dp) {
+        return (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP,
+                dp,
+                getResources().getDisplayMetrics()
+        );
+    }
+
     private String getJeepneyRouteRecommendation(String name) {
         String lower = name.toLowerCase(Locale.getDefault());
         if (lower.contains("cross") || lower.contains("basilica") || lower.contains("san pedro") || lower.contains("carbon") || lower.contains("colon")) {
-            return "Jeepney Routes: Ride 04L, 10M, or 62B (Alight near Colon St / Carbon Market terminal).";
+            return "Jeepney Routes: Take 04L, 10M, or 62B to Colon Street / Carbon Market.";
         } else if (lower.contains("it park") || lower.contains("sugbo mercado")) {
-            return "Jeepney Routes: Ride 17B, 17D, or CPTD (Direct drop-off at Cebu IT Park).";
+            return "Jeepney Routes: Take 17B, 17D, or CPTD to Cebu IT Park.";
         } else if (lower.contains("ayala") || lower.contains("usc") || lower.contains("talamban")) {
-            return "Jeepney Routes: Ride 13C, 12L, or 04L (Alight near Ayala Center / Banilad).";
-        } else if (lower.contains("tops") || lower.contains("sirao") || lower.contains("busay")) {
-            return "Jeepney Routes: Take 04L to Lahug, then transfer to habal-habal or mountain taxi up to Busay.";
-        } else if (lower.contains("mactan") || lower.contains("shrine")) {
-            return "Jeepney Routes: Take 01K or MI-05A heading across Mactan Bridge.";
+            return "Jeepney Routes: Take 13C, 12L, or 04L to Ayala / Banilad.";
+        } else if (lower.contains("tops") || lower.contains("sirao") || lower.contains("busay") || lower.contains("leah")) {
+            return "Jeepney Routes: Take 04L to Lahug, then transfer to habal-habal up to Busay.";
         }
-        return "Jeepney Routes: Ride 04L, 13C, or 17B (Transfer at major hubs like Fuente Osmeña or IT Park).";
+        return "Jeepney Routes: Take 04L, 13C, or 17B via major hubs.";
     }
 
     private void loadRouteFromOSRM(Landmark lm) {
@@ -500,38 +644,23 @@ public class AttractionExplorerActivity extends AppCompatActivity {
                         }
                     }
                 }
-            } catch (Exception e) {
-
-            }
+            } catch (Exception ignored) {}
 
             if (routeCoords.isEmpty()) {
                 routeCoords.add(new double[]{userLat, userLon});
-                routeCoords.add(new double[]{userLat + (lm.lat - userLat) * 0.35, userLon + (lm.lon - userLon) * 0.4});
-                routeCoords.add(new double[]{userLat + (lm.lat - userLat) * 0.7, userLon + (lm.lon - userLon) * 0.75});
                 routeCoords.add(new double[]{lm.lat, lm.lon});
             }
 
             final double finalDist = roadDistanceKm;
-            new Handler(Looper.getMainLooper()).post(() -> updateMap(true, routeCoords, lm.name, finalDist));
+            new Handler(Looper.getMainLooper()).post(() -> renderRouteOnMapJs(routeCoords, lm.name, finalDist));
         });
     }
 
-    private void updateMap(boolean hasLandmark, List<double[]> routeCoords, String lName, double lDist) {
-        if (webViewOsmMap != null) {
+    private void initBaseMapHtml() {
+        if (webViewOsmMap != null && !isMapInitialized) {
+            isMapInitialized = true;
             webViewOsmMap.getSettings().setJavaScriptEnabled(true);
             webViewOsmMap.getSettings().setDomStorageEnabled(true);
-
-            StringBuilder coordsJs = new StringBuilder("[");
-            if (routeCoords != null) {
-                for (int i = 0; i < routeCoords.size(); i++) {
-                    double[] pt = routeCoords.get(i);
-                    coordsJs.append(String.format(Locale.US, "[%f, %f]", pt[0], pt[1]));
-                    if (i < routeCoords.size() - 1) {
-                        coordsJs.append(",");
-                    }
-                }
-            }
-            coordsJs.append("]");
 
             String html = String.format(Locale.getDefault(),
                     "<!DOCTYPE html>\n" +
@@ -572,37 +701,50 @@ public class AttractionExplorerActivity extends AppCompatActivity {
                             "            shadowSize: [41, 41]\n" +
                             "        });\n" +
                             "\n" +
-                            "        var userMarker = L.marker([%f, %f], {icon: greenIcon}).addTo(map).bindPopup('<b>Your Location</b> (Green Pin)').openPopup();\n" +
+                            "        var userMarker = L.marker([%f, %f], {icon: greenIcon}).addTo(map).bindPopup('<b>Your Location</b>').openPopup();\n" +
                             "        var landmarkMarker = null;\n" +
                             "        var routeLine = null;\n" +
+                            "\n" +
+                            "        function updateUserMarker(lat, lon) {\n" +
+                            "            if (userMarker) { userMarker.setLatLng([lat, lon]); } else { userMarker = L.marker([lat, lon], {icon: greenIcon}).addTo(map); }\n" +
+                            "            map.setView([lat, lon], 14);\n" +
+                            "        }\n" +
                             "\n" +
                             "        function showRoute(latlngs, title, dist) {\n" +
                             "            if (landmarkMarker) { map.removeLayer(landmarkMarker); }\n" +
                             "            if (routeLine) { map.removeLayer(routeLine); }\n" +
                             "            var endLatlng = latlngs[latlngs.length - 1];\n" +
-                            "            landmarkMarker = L.marker(endLatlng, {icon: redIcon}).addTo(map).bindPopup('<b>' + title + '</b><br>Road Distance: ' + dist).openPopup();\n" +
-                            "            routeLine = L.polyline(latlngs, {color: '#2196F3', weight: 6, opacity: 0.9}).addTo(map);\n" +
+                            "            landmarkMarker = L.marker(endLatlng, {icon: redIcon}).addTo(map).bindPopup('<b>' + title + '</b><br>Distance: ' + dist).openPopup();\n" +
+                            "            routeLine = L.polyline(latlngs, {color: '#0F6CBD', weight: 5, opacity: 0.9}).addTo(map);\n" +
                             "            var bounds = L.latLngBounds(latlngs);\n" +
-                            "            map.fitBounds(bounds, {padding: [50, 50]});\n" +
-                            "        }\n" +
-                            "\n" +
-                            "        function resetMap() {\n" +
-                            "            if (landmarkMarker) { map.removeLayer(landmarkMarker); landmarkMarker = null; }\n" +
-                            "            if (routeLine) { map.removeLayer(routeLine); routeLine = null; }\n" +
-                            "            map.setView([%f, %f], 14);\n" +
-                            "            userMarker.openPopup();\n" +
-                            "        }\n" +
-                            "\n" +
-                            "        if (%b) {\n" +
-                            "            showRoute(%s, '%s', '%.2f km');\n" +
+                            "            map.fitBounds(bounds, {padding: [40, 40]});\n" +
                             "        }\n" +
                             "    </script>\n" +
                             "</body>\n" +
                             "</html>",
-                    userLat, userLon, userLat, userLon, userLat, userLon,
-                    hasLandmark, coordsJs.toString(), lName, lDist);
+                    userLat, userLon, userLat, userLon);
 
             webViewOsmMap.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+        }
+    }
+
+    private void renderRouteOnMapJs(List<double[]> routeCoords, String lName, double lDist) {
+        if (webViewOsmMap != null && isMapInitialized) {
+            StringBuilder coordsJs = new StringBuilder("[");
+            if (routeCoords != null) {
+                for (int i = 0; i < routeCoords.size(); i++) {
+                    double[] pt = routeCoords.get(i);
+                    coordsJs.append(String.format(Locale.US, "[%f, %f]", pt[0], pt[1]));
+                    if (i < routeCoords.size() - 1) {
+                        coordsJs.append(",");
+                    }
+                }
+            }
+            coordsJs.append("]");
+
+            String escapedName = lName.replace("'", "\\'");
+            String script = String.format(Locale.US, "showRoute(%s, '%s', '%.1f km');", coordsJs.toString(), escapedName, lDist);
+            webViewOsmMap.evaluateJavascript(script, null);
         }
     }
 }

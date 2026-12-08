@@ -1,70 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Vibrant Blue Header (Figma UI Inspiration) -->
-    <color name="figma_header_blue">#1680EC</color>
-    <color name="figma_bg_sheet">#FAFBFD</color>
-    <color name="figma_black_btn">#1A1D20</color>
+    <!-- Brand Primary - Modern Transit Blue -->
+    <color name="primary_brand">#0F6CBD</color>
+    <color name="primary_brand_dark">#0B4E88</color>
+    <color name="primary_brand_light">#EBF3FC</color>
+    <color name="figma_header_blue">#0F6CBD</color>
 
-    <color name="primary_brand">#1680EC</color>
-    <color name="primary_brand_variant">#0F68C6</color>
-    <color name="primary_navy">#1A1D20</color>
-    <color name="ocean_blue">#1680EC</color>
-
-    <!-- Coral Action Accent -->
-    <color name="coral_cta">#1A1D20</color>
-    <color name="coral_cta_dark">#1A1D20</color>
-    <color name="coral_cta_light">#FFF0EB</color>
-    <color name="coral_badge_bg">#FFEBE5</color>
-    <color name="coral_badge_text">#D9532F</color>
-
-    <!-- Teal & Mint Accents -->
-    <color name="teal_muted">#5797A0</color>
-    <color name="icy_mint">#6AB6B2</color>
-    <color name="icy_mint_badge_bg">#E8F6F5</color>
-    <color name="icy_mint_badge_text">#1F6E6B</color>
-
-    <!-- Sky / Ocean Blue Badges -->
-    <color name="sky_blue">#1680EC</color>
-    <color name="sky_blue_badge_bg">#EBF3F8</color>
-    <color name="sky_blue_badge_text">#1680EC</color>
-
-    <!-- Compatibility mappings -->
-    <color name="brand_amber">#1680EC</color>
-    <color name="brand_amber_dark">#1680EC</color>
-    <color name="brand_amber_light">#FFF0EB</color>
-    <color name="brand_amber_badge_bg">#E8F6F5</color>
-    <color name="brand_amber_badge_text">#1F6E6B</color>
-
-    <color name="warm_gold">#1680EC</color>
-    <color name="warm_gold_dark">#1A1D20</color>
-    <color name="warm_gold_badge_bg">#EBF3F8</color>
-    <color name="warm_gold_badge_text">#1680EC</color>
-
-    <color name="steel_indigo">#1680EC</color>
-    <color name="muted_navy">#1A1D20</color>
-    <color name="muted_slate">#5797A0</color>
-
-    <!-- Surfaces & Backgrounds -->
-    <color name="bg_screen">#1680EC</color>
-    <color name="card_surface">#FAFBFD</color>
-    <color name="card_stroke">#CCCCCC</color>
-    <color name="input_bg">#F5F7FA</color>
-    <color name="input_stroke">#CCCCCC</color>
+    <!-- Screen Backgrounds & Surfaces -->
+    <color name="bg_app">#F4F6F9</color>
+    <color name="bg_screen">#F4F6F9</color>
+    <color name="figma_bg_sheet">#F4F6F9</color>
+    <color name="card_surface">#FFFFFF</color>
+    <color name="card_stroke">#E5E7EB</color>
+    <color name="input_bg">#F9FAFB</color>
+    <color name="input_stroke">#E5E7EB</color>
 
     <!-- Typography -->
-    <color name="text_primary">#111111</color>
-    <color name="text_secondary">#666666</color>
-    <color name="text_hint">#AAAAAA</color>
+    <color name="text_primary">#1F2937</color>
+    <color name="text_secondary">#6B7280</color>
+    <color name="text_muted">#9CA3AF</color>
+    <color name="text_hint">#9CA3AF</color>
     <color name="text_white">#FFFFFF</color>
 
-    <!-- Badges -->
-    <color name="badge_navy_bg">#EBF3F8</color>
-    <color name="badge_navy_text">#1A1D20</color>
-    <color name="badge_blue_bg">#E8F6F5</color>
-    <color name="badge_blue_text">#1F6E6B</color>
+    <!-- Accent & Status -->
+    <color name="accent_green">#10B981</color>
+    <color name="error_red">#EF4444</color>
+    <color name="figma_black_btn">#1F2937</color>
 
-    <!-- Statuses -->
-    <color name="error_red">#DC2626</color>
+    <!-- Legacy / Compatibility Mappings -->
+    <color name="primary_navy">#1F2937</color>
+    <color name="ocean_blue">#0F6CBD</color>
+    <color name="coral_cta">#0F6CBD</color>
+    <color name="coral_cta_dark">#0B4E88</color>
+    <color name="coral_cta_light">#EBF3FC</color>
+    <color name="coral_badge_bg">#EBF3FC</color>
+    <color name="coral_badge_text">#0F6CBD</color>
+    <color name="teal_muted">#5797A0</color>
+    <color name="icy_mint">#0F6CBD</color>
+    <color name="icy_mint_badge_bg">#EBF3FC</color>
+    <color name="icy_mint_badge_text">#0F6CBD</color>
+    <color name="sky_blue">#0F6CBD</color>
+    <color name="sky_blue_badge_bg">#EBF3FC</color>
+    <color name="sky_blue_badge_text">#0F6CBD</color>
+    <color name="brand_amber">#0F6CBD</color>
+    <color name="brand_amber_dark">#0B4E88</color>
+    <color name="brand_amber_light">#EBF3FC</color>
+    <color name="brand_amber_badge_bg">#EBF3FC</color>
+    <color name="brand_amber_badge_text">#0F6CBD</color>
+    <color name="warm_gold">#0F6CBD</color>
+    <color name="warm_gold_dark">#0B4E88</color>
+    <color name="warm_gold_badge_bg">#EBF3FC</color>
+    <color name="warm_gold_badge_text">#0F6CBD</color>
+    <color name="steel_indigo">#0F6CBD</color>
+    <color name="muted_navy">#1F2937</color>
+    <color name="muted_slate">#6B7280</color>
+    <color name="badge_navy_bg">#EBF3FC</color>
+    <color name="badge_navy_text">#1F2937</color>
+    <color name="badge_blue_bg">#EBF3FC</color>
+    <color name="badge_blue_text">#0F6CBD</color>
     <color name="black">#000000</color>
     <color name="white">#FFFFFF</color>
 </resources>

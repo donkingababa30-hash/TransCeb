@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "685323854873",
+    "project_id": "transceb",
+    "storage_bucket": "transceb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:685323854873:android:15b615d89333d155437688",
+        "android_client_info": {
+          "package_name": "com.example.transceb"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAEA3ldJA-0FLc0MHqJLOZ6yOGqQwAW9OY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

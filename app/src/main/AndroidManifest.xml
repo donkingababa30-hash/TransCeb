@@ -56,6 +56,13 @@
             android:theme="@style/Theme.TransCeb" />
 
         <activity
+            android:name=".FareCalculatorActivity"
+            android:exported="false"
+            android:label="Fare Calculator - TransCeb"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.TransCeb" />
+
+        <activity
             android:name=".AttractionExplorerActivity"
             android:exported="false"
             android:label="Attraction Explorer - TransCeb"

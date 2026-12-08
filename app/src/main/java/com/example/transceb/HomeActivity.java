@@ -5,8 +5,8 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
-import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -22,7 +22,7 @@ public class HomeActivity extends AppCompatActivity {
     private TextView chip17B;
     private TextView chip62B;
 
-    // Service Cards
+    private View cardFareCalculator;
     private View cardAttractionExplorer;
     private View cardMapGuide;
     private View cardTerminals;
@@ -30,10 +30,6 @@ public class HomeActivity extends AppCompatActivity {
     private View cardRoute04L;
     private View cardRoute13C;
     private View cardRoute17B;
-
-    private Button btnCatHeritage;
-    private Button btnCatNature;
-    private Button btnSeeAllAttractions;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,6 +45,7 @@ public class HomeActivity extends AppCompatActivity {
         chip17B = findViewById(R.id.chip17B);
         chip62B = findViewById(R.id.chip62B);
 
+        cardFareCalculator = findViewById(R.id.cardFareCalculator);
         cardAttractionExplorer = findViewById(R.id.cardAttractionExplorer);
         cardMapGuide = findViewById(R.id.cardMapGuide);
         cardTerminals = findViewById(R.id.cardTerminals);
@@ -57,15 +54,13 @@ public class HomeActivity extends AppCompatActivity {
         cardRoute13C = findViewById(R.id.cardRoute13C);
         cardRoute17B = findViewById(R.id.cardRoute17B);
 
-        btnCatHeritage = findViewById(R.id.btnCatHeritage);
-        btnCatNature = findViewById(R.id.btnCatNature);
-        btnSeeAllAttractions = findViewById(R.id.btnSeeAllAttractions);
+        ImageButton btnLogoutHome = findViewById(R.id.btnLogoutHome);
 
         Intent intent = getIntent();
         String passedUser = intent != null ? intent.getStringExtra("username") : null;
-        String username = (passedUser != null && !passedUser.isEmpty()) ? passedUser : "admin";
+        String username = (passedUser != null && !passedUser.isEmpty()) ? passedUser : "Commuter";
 
-        Button btnMapViewer = findViewById(R.id.btnMapViewer);
+        View btnMapViewer = findViewById(R.id.btnMapViewer);
         if (btnMapViewer != null) {
             btnMapViewer.setOnClickListener(v -> {
                 Intent intentMap = new Intent(HomeActivity.this, MapViewerActivity.class);
@@ -74,11 +69,21 @@ public class HomeActivity extends AppCompatActivity {
             });
         }
 
+        if (btnLogoutHome != null) {
+            btnLogoutHome.setOnClickListener(v -> {
+                Toast.makeText(HomeActivity.this, "Signed out successfully", Toast.LENGTH_SHORT).show();
+                Intent loginIntent = new Intent(HomeActivity.this, LoginActivity.class);
+                loginIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(loginIntent);
+                finish();
+            });
+        }
+
         if (lblWelcomeUser != null) {
             lblWelcomeUser.setText(getString(R.string.welcome_commuter, username));
         }
         if (lblUsernameTag != null) {
-            lblUsernameTag.setText(String.format("@%s", username));
+            lblUsernameTag.setText("Metro Cebu Transit Guide");
         }
 
         if (txtSearchJeepney != null) {
@@ -94,23 +99,11 @@ public class HomeActivity extends AppCompatActivity {
                 @Override
                 public void afterTextChanged(Editable s) {}
             });
-
-            txtSearchJeepney.setOnEditorActionListener((v, actionId, event) -> {
-                String route = txtSearchJeepney.getText().toString().trim();
-                if (!route.isEmpty()) {
-                    Toast.makeText(HomeActivity.this, "Searching Jeepney Route: " + route + " in Metro Cebu...", Toast.LENGTH_SHORT).show();
-                }
-                return false;
-            });
         }
 
         setupChipListeners();
-
         setupServiceListeners();
-
         setupRouteCardListeners();
-
-        setupCategoryListeners(username);
     }
 
     private void setupChipListeners() {
@@ -136,64 +129,45 @@ public class HomeActivity extends AppCompatActivity {
     }
 
     private void setupServiceListeners() {
+        if (cardFareCalculator != null) {
+            cardFareCalculator.setOnClickListener(v -> {
+                Intent intentFare = new Intent(HomeActivity.this, FareCalculatorActivity.class);
+                startActivity(intentFare);
+            });
+        }
+
         if (cardAttractionExplorer != null) {
             cardAttractionExplorer.setOnClickListener(v -> openAttractionExplorer());
         }
 
         if (cardMapGuide != null) {
-            cardMapGuide.setOnClickListener(v -> new AlertDialog.Builder(this)
-                    .setTitle("📍 Cebu Major Stops & Landmarks")
-                    .setMessage("Key Transit Hubs:\n" +
-                            "• IT Park Terminal (17B, 17D, CPTD)\n" +
-                            "• Fuente Osmeña Circle (04L, 14D, 06B)\n" +
-                            "• Ayala Center Cebu (12L, 13C, 04L)\n" +
-                            "• Colon Street & Carbon Market (04L, 10M, 62B)\n" +
-                            "• SM City Cebu Terminal (01K, 10H, 12D)")
-                    .setPositiveButton("Got it", null)
-                    .show());
+            cardMapGuide.setOnClickListener(v -> {
+                Intent intentMap = new Intent(HomeActivity.this, MapViewerActivity.class);
+                Intent currentIntent = getIntent();
+                String username = currentIntent != null ? currentIntent.getStringExtra("username") : "Commuter";
+                intentMap.putExtra("username", username);
+                startActivity(intentMap);
+            });
         }
 
         if (cardTerminals != null) {
             cardTerminals.setOnClickListener(v -> new AlertDialog.Builder(this)
-                    .setTitle("🚌 Cebu City Terminals")
-                    .setMessage("Major Loading & Unloading Terminals:\n\n" +
-                            "1. Cebu South Bus Terminal (CSBT) - Sambag I\n" +
-                            "2. SM City Cebu PUJ Terminal - North Reclamation\n" +
-                            "3. Cebu IT Park Central Terminal - Lahug\n" +
-                            "4. Carbon Market Jeepney Terminal - Ermita")
+                    .setTitle("Cebu Transit Terminals")
+                    .setMessage("Major Loading & Unloading Hubs:\n\n" +
+                            "• Cebu South Bus Terminal (CSBT) - Sambag I\n" +
+                            "• SM City Cebu PUJ Terminal - North Reclamation\n" +
+                            "• Cebu IT Park Terminal - Lahug\n" +
+                            "• Carbon Market Terminal - Ermita\n" +
+                            "• Ayala Center Cebu Terminal - Cebu Business Park")
                     .setPositiveButton("Close", null)
                     .show());
-        }
-    }
-
-    private void setupCategoryListeners(String username) {
-        if (btnCatHeritage != null) {
-            btnCatHeritage.setOnClickListener(v -> new AlertDialog.Builder(this)
-                    .setTitle("🏛️ Heritage & History Categories")
-                    .setMessage("• Magellan's Cross\n• Basilica del Santo Niño\n• Fort San Pedro\n• Casa Gorordo Museum")
-                    .setPositiveButton("View Explorer", (d, w) -> openAttractionExplorer())
-                    .setNegativeButton("Close", null)
-                    .show());
-        }
-
-        if (btnCatNature != null) {
-            btnCatNature.setOnClickListener(v -> new AlertDialog.Builder(this)
-                    .setTitle("🌲 Nature & Views Categories")
-                    .setMessage("• Tops Lookout (Busay)\n• Sirao Garden\n• Kawasan Falls\n• Osmeña Peak")
-                    .setPositiveButton("View Explorer", (d, w) -> openAttractionExplorer())
-                    .setNegativeButton("Close", null)
-                    .show());
-        }
-
-        if (btnSeeAllAttractions != null) {
-            btnSeeAllAttractions.setOnClickListener(v -> openAttractionExplorer());
         }
     }
 
     private void openAttractionExplorer() {
         Intent intent = new Intent(HomeActivity.this, AttractionExplorerActivity.class);
         Intent currentIntent = getIntent();
-        String username = currentIntent != null ? currentIntent.getStringExtra("username") : "admin";
+        String username = currentIntent != null ? currentIntent.getStringExtra("username") : "Commuter";
         intent.putExtra("username", username);
         startActivity(intent);
     }
@@ -202,25 +176,29 @@ public class HomeActivity extends AppCompatActivity {
         if (cardRoute04L != null) {
             cardRoute04L.setOnClickListener(v -> showRouteDetail("04L", "Lahug to Carbon Market",
                     "Gorordo Ave -> Fuente Osmeña -> Jones Ave -> Colon St -> Carbon Market",
-                    "₱13.00 Base Fare • Approx 3-5 min frequency"));
+                    "₱14.00 Base Fare (Traditional) / ₱17.00 (Modern)"));
         }
         if (cardRoute13C != null) {
             cardRoute13C.setOnClickListener(v -> showRouteDetail("13C", "Talamban to Colon Street",
                     "USC Talamban -> Banilad -> Ayala Center -> Ramos -> Colon Street",
-                    "₱13.00 Base Fare • Approx 2-4 min frequency"));
+                    "₱14.00 Base Fare (Traditional) / ₱17.00 (Modern)"));
         }
         if (cardRoute17B != null) {
             cardRoute17B.setOnClickListener(v -> showRouteDetail("17B", "Cebu IT Park to Carbon",
                     "Salinas Drive -> Gorordo Ave -> General Maxilom -> Colon St",
-                    "₱13.00 Base Fare • Approx 5-8 min frequency"));
+                    "₱14.00 Base Fare (Traditional) / ₱17.00 (Modern)"));
         }
     }
 
     private void showRouteDetail(String code, String name, String path, String fareInfo) {
         new AlertDialog.Builder(this)
-                .setTitle("🚌 Route " + code + " - " + name)
-                .setMessage("Path & Landmarks:\n" + path + "\n\nFare & Schedule:\n" + fareInfo)
-                .setPositiveButton("OK", null)
+                .setTitle("Route " + code + " - " + name)
+                .setMessage("Stops & Landmarks:\n" + path + "\n\nEstimated Fare:\n" + fareInfo)
+                .setPositiveButton("Calculate Exact Fare", (dialog, which) -> {
+                    Intent intentFare = new Intent(HomeActivity.this, FareCalculatorActivity.class);
+                    startActivity(intentFare);
+                })
+                .setNegativeButton("Close", null)
                 .show();
     }
 
@@ -235,15 +213,22 @@ public class HomeActivity extends AppCompatActivity {
         String lower = query.toLowerCase();
 
         if (cardRoute04L != null) {
-            cardRoute04L.setVisibility(lower.contains("04") || lower.contains("lahug") || lower.contains("carbon") ? View.VISIBLE : View.GONE);
+            boolean match = lower.contains("04") || lower.contains("lahug") || lower.contains("carbon")
+                    || lower.contains("gorordo") || lower.contains("fuente") || lower.contains("colon")
+                    || lower.contains("cross") || lower.contains("basilica") || lower.contains("san pedro");
+            cardRoute04L.setVisibility(match ? View.VISIBLE : View.GONE);
         }
 
         if (cardRoute13C != null) {
-            cardRoute13C.setVisibility(lower.contains("13") || lower.contains("talamban") || lower.contains("colon") ? View.VISIBLE : View.GONE);
+            boolean match = lower.contains("13") || lower.contains("talamban") || lower.contains("colon")
+                    || lower.contains("banilad") || lower.contains("ayala") || lower.contains("usc");
+            cardRoute13C.setVisibility(match ? View.VISIBLE : View.GONE);
         }
 
         if (cardRoute17B != null) {
-            cardRoute17B.setVisibility(lower.contains("17") || lower.contains("park") || lower.contains("it") ? View.VISIBLE : View.GONE);
+            boolean match = lower.contains("17") || lower.contains("park") || lower.contains("it")
+                    || lower.contains("carbon") || lower.contains("sugbo") || lower.contains("salinas");
+            cardRoute17B.setVisibility(match ? View.VISIBLE : View.GONE);
         }
     }
 }

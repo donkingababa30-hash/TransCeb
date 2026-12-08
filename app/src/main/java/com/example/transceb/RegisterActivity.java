@@ -1,7 +1,6 @@
 package com.example.transceb;
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.InputType;
 import android.widget.Button;
@@ -18,6 +17,7 @@ public class RegisterActivity extends AppCompatActivity {
     private EditText txtUsername;
     private EditText txtPassword;
     private ImageButton btnTogglePassword;
+    private Button btnRegister;
 
     private boolean isPasswordVisible = false;
 
@@ -30,7 +30,7 @@ public class RegisterActivity extends AppCompatActivity {
         txtUsername = findViewById(R.id.txtUsername);
         txtPassword = findViewById(R.id.txtPassword);
         btnTogglePassword = findViewById(R.id.btnTogglePassword);
-        Button btnRegister = findViewById(R.id.btnRegister);
+        btnRegister = findViewById(R.id.btnRegister);
         ImageButton btnGoogleSignUp = findViewById(R.id.btnGoogleSignUp);
         TextView btnBackToLogin = findViewById(R.id.btnBackToLogin);
 
@@ -70,7 +70,12 @@ public class RegisterActivity extends AppCompatActivity {
         String password = txtPassword.getText().toString().trim();
 
         if (name.isEmpty() || email.isEmpty() || password.isEmpty()) {
-            Toast.makeText(RegisterActivity.this, "Please fill in all fields", Toast.LENGTH_SHORT).show();
+            Toast.makeText(RegisterActivity.this, "Please fill in all required fields", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (!email.contains("@") || !email.contains(".")) {
+            Toast.makeText(RegisterActivity.this, "Please enter a valid email address", Toast.LENGTH_SHORT).show();
             return;
         }
 
@@ -79,22 +84,34 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
-        // Save account details into SharedPreferences
-        SharedPreferences prefs = getSharedPreferences("transceb_prefs", MODE_PRIVATE);
-        SharedPreferences.Editor editor = prefs.edit();
-        editor.putString("registered_firstname", name);
-        editor.putString("registered_username", email);
-        editor.putString("registered_password", password);
-        editor.apply();
+        btnRegister.setEnabled(false);
+        Toast.makeText(RegisterActivity.this, "Creating your account...", Toast.LENGTH_SHORT).show();
 
-        Toast.makeText(RegisterActivity.this, "Account created successfully! Please sign in.", Toast.LENGTH_LONG).show();
-        finish();
+        FirebaseAuthManager.registerWithFirebaseOrLocal(this, name, email, password, new FirebaseAuthManager.AuthCallback() {
+            @Override
+            public void onSuccess(String registeredName, String registeredEmail) {
+                btnRegister.setEnabled(true);
+                Toast.makeText(RegisterActivity.this, "Your account has been created successfully!", Toast.LENGTH_LONG).show();
+                Intent intent = new Intent(RegisterActivity.this, HomeActivity.class);
+                intent.putExtra("username", registeredName);
+                intent.putExtra("email", registeredEmail);
+                startActivity(intent);
+                finish();
+            }
+
+            @Override
+            public void onFailure(String errorMessage) {
+                btnRegister.setEnabled(true);
+                Toast.makeText(RegisterActivity.this, errorMessage, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void performGoogleSignUp() {
-        Toast.makeText(RegisterActivity.this, "Signing up with Google...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(RegisterActivity.this, "Signing in with Google...", Toast.LENGTH_SHORT).show();
         Intent intent = new Intent(RegisterActivity.this, HomeActivity.class);
         intent.putExtra("username", "Google User");
+        intent.putExtra("email", "googleuser@gmail.com");
         startActivity(intent);
         finish();
     }

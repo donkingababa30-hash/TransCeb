@@ -1,7 +1,6 @@
 package com.example.transceb;
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
@@ -13,8 +12,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-
-import java.util.Objects;
 
 public class LoginActivity extends AppCompatActivity {
 
@@ -81,59 +78,45 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void performLogin() {
-        String username = txtUsername.getText().toString().trim();
+        String usernameOrEmail = txtUsername.getText().toString().trim();
         String password = txtPassword.getText().toString().trim();
 
-        if (username.isEmpty() || password.isEmpty()) {
-            Toast.makeText(LoginActivity.this, "Please enter both email/username and password", Toast.LENGTH_SHORT).show();
+        if (usernameOrEmail.isEmpty() || password.isEmpty()) {
+            Toast.makeText(LoginActivity.this, "Please enter your email and password", Toast.LENGTH_SHORT).show();
             return;
         }
 
         if (progressBar != null) progressBar.setVisibility(View.VISIBLE);
         btnLogin.setEnabled(false);
 
-        boolean isValid = validateLogin(username, password);
+        FirebaseAuthManager.loginWithFirebaseOrLocal(this, usernameOrEmail, password, new FirebaseAuthManager.AuthCallback() {
+            @Override
+            public void onSuccess(String name, String email) {
+                if (progressBar != null) progressBar.setVisibility(View.GONE);
+                btnLogin.setEnabled(true);
+                Toast.makeText(LoginActivity.this, "Welcome back, " + name + "!", Toast.LENGTH_SHORT).show();
+                Intent intent = new Intent(LoginActivity.this, HomeActivity.class);
+                intent.putExtra("username", name);
+                intent.putExtra("email", email);
+                startActivity(intent);
+                finish();
+            }
 
-        if (progressBar != null) progressBar.setVisibility(View.GONE);
-        btnLogin.setEnabled(true);
-
-        if (isValid) {
-            Toast.makeText(LoginActivity.this, "Welcome back, " + username + "!", Toast.LENGTH_SHORT).show();
-            Intent intent = new Intent(LoginActivity.this, HomeActivity.class);
-            intent.putExtra("username", username);
-            startActivity(intent);
-            finish();
-        } else {
-            Toast.makeText(LoginActivity.this, "Incorrect email/username or password", Toast.LENGTH_LONG).show();
-        }
+            @Override
+            public void onFailure(String errorMessage) {
+                if (progressBar != null) progressBar.setVisibility(View.GONE);
+                btnLogin.setEnabled(true);
+                Toast.makeText(LoginActivity.this, errorMessage, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void performGoogleSignIn() {
         Toast.makeText(LoginActivity.this, "Signing in with Google...", Toast.LENGTH_SHORT).show();
         Intent intent = new Intent(LoginActivity.this, HomeActivity.class);
         intent.putExtra("username", "Google User");
+        intent.putExtra("email", "googleuser@gmail.com");
         startActivity(intent);
         finish();
-    }
-
-    private boolean validateLogin(String username, String password) {
-        if ("admin".equalsIgnoreCase(username) && "123456".equals(password)) {
-            return true;
-        }
-
-        if ("user".equalsIgnoreCase(username) && "123456".equals(password)) {
-            return true;
-        }
-
-        SharedPreferences prefs = getSharedPreferences("transceb_prefs", MODE_PRIVATE);
-        String savedUser = prefs.getString("registered_username", "");
-        String savedPass = prefs.getString("registered_password", "");
-
-        if (!savedUser.isEmpty() && savedUser.equalsIgnoreCase(username) && Objects.equals(savedPass, password)) {
-            return true;
-        }
-
-        // Allow any valid email style login if filled
-        return !username.isEmpty() && password.length() >= 6;
     }
 }
